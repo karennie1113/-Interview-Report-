@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学生面试报告生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1714;
+    --ink-light: #4a4540;
+    --ink-muted: #8a8480;
+    --paper: #faf8f4;
+    --paper-warm: #f2ede5;
+    --paper-deep: #e8e0d0;
+    --gold: #b8963c;
+    --gold-light: #d4af5a;
+    --gold-pale: #f5edd8;
+    --red-accent: #8b2c2c;
+    --border: rgba(26,23,20,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    font-weight: 300;
+  }
+
+  /* Header */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 18px; font-weight: 700;
+    letter-spacing: 0.05em;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo-mark {
+    width: 28px; height: 28px;
+    background: var(--gold); border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: var(--ink);
+  }
+  .header-right { font-size: 11px; opacity: 0.45; letter-spacing: 0.12em; }
+
+  /* Layout */
+  .app {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    min-height: calc(100vh - 64px);
+  }
+
+  /* Left Panel */
+  .panel-left {
+    background: var(--paper-warm);
+    border-right: 1px solid var(--border);
+    padding: 36px 32px;
+    display: flex; flex-direction: column; gap: 28px;
+    overflow-y: auto;
+  }
+  .panel-title {
+    font-size: 11px; font-weight: 500;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-title::before {
+    content: ''; display: block;
+    width: 18px; height: 1px; background: var(--gold);
+  }
+
+  /* Input tabs */
+  .input-tabs {
+    display: flex; gap: 3px;
+    background: var(--paper-deep);
+    padding: 3px; border-radius: 8px;
+  }
+  .tab-btn {
+    flex: 1; padding: 8px 4px;
+    border: none; background: none; border-radius: 6px;
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 12px; color: var(--ink-muted);
+    cursor: pointer; transition: all 0.18s; font-weight: 400;
+  }
+  .tab-btn.active {
+    background: var(--paper); color: var(--ink);
+    font-weight: 500;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  .input-section { display: flex; flex-direction: column; gap: 10px; }
+  .input-section.hidden { display: none; }
+
+  textarea {
+    width: 100%; min-height: 200px;
+    padding: 14px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 13px; line-height: 1.75;
+    background: var(--paper); color: var(--ink);
+    resize: vertical; outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--gold); }
+  textarea::placeholder { color: var(--ink-muted); }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 1.5px dashed var(--paper-deep);
+    border-radius: 8px; padding: 28px 16px;
+    text-align: center; cursor: pointer;
+    transition: all 0.18s; background: var(--paper);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--gold); background: var(--gold-pale);
+  }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 26px; margin-bottom: 8px; }
+  .upload-text { font-size: 13px; color: var(--ink-light); }
+  .upload-sub { font-size: 11px; color: var(--ink-muted); margin-top: 4px; }
+
+  .file-list { display: flex; flex-direction: column; gap: 5px; }
+  .file-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--paper-warm); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 11px; font-size: 12px;
+  }
+  .file-item-name { color: var(--ink-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+  .file-remove { background: none; border: none; cursor: pointer; color: var(--ink-muted); padding: 2px 4px; font-size: 13px; }
+  .file-remove:hover { color: var(--red-accent); }
+
+  /* Generate button */
+  .generate-btn {
+    width: 100%; padding: 14px;
+    background: var(--ink); color: var(--paper);
+    border: none; border-radius: 8px;
+    font-family: 'Noto Serif SC', serif;
+    font-size: 15px; font-weight: 600;
+    letter-spacing: 0.05em;
+    cursor: pointer; transition: all 0.18s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    position: relative; overflow: hidden;
+  }
+  .generate-btn:hover:not(:disabled) { background: #2d2924; }
+  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-gold-line {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px; background: var(--gold);
+  }
+
+  /* Right Panel */
+  .panel-right {
+    background: var(--paper);
+    display: flex; flex-direction: column;
+  }
+  .report-toolbar {
+    padding: 18px 48px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .report-toolbar-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 14px; color: var(--ink-muted);
+  }
+  .toolbar-actions { display: flex; gap: 8px; }
+  .toolbar-btn {
+    padding: 6px 14px;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--paper); font-family: 'Noto Sans SC', sans-serif;
+    font-size: 12px; cursor: pointer; color: var(--ink-light);
+    transition: all 0.18s; font-weight: 400;
+  }
+  .toolbar-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--ink); background: var(--gold-pale); }
+  .toolbar-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .report-body { flex: 1; overflow-y: auto; padding: 48px; }
+
+  /* Empty / Loading / Error */
+  .empty-state {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    height: 100%; min-height: 400px;
+    gap: 18px; color: var(--ink-muted); text-align: center;
+  }
+  .empty-seal {
+    width: 76px; height: 76px;
+    border: 2px solid var(--paper-deep); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Noto Serif SC', serif;
+    font-size: 28px; color: var(--paper-deep);
+  }
+  .empty-title { font-family: 'Noto Serif SC', serif; font-size: 18px; color: var(--ink-light); }
+  .empty-sub { font-size: 13px; line-height: 1.7; max-width: 300px; }
+
+  .loading-state {
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    height: 100%; min-height: 400px; gap: 20px;
+  }
+  .loading-state.visible { display: flex; }
+  .loading-spinner {
+    width: 36px; height: 36px;
+    border: 2px solid var(--paper-deep);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-family: 'Noto Serif SC', serif; font-size: 15px; color: var(--ink-light); }
+  .loading-sub { font-size: 12px; color: var(--ink-muted); }
+
+  .error-banner {
+    background: #fdf2f2; border: 1px solid #f5c6c6;
+    border-radius: 8px; padding: 14px 18px;
+    margin-bottom: 20px; font-size: 13px;
+    color: var(--red-accent); display: none;
+  }
+  .error-banner.visible { display: block; }
+
+  /* Report */
+  .report-content { display: none; max-width: 760px; }
+  .report-content.visible { display: block; }
+
+  .md-content { font-size: 14px; line-height: 1.9; color: var(--ink-light); }
+  .md-content h1 { font-family: 'Noto Serif SC', serif; font-size: 26px; font-weight: 700; margin: 36px 0 14px; color: var(--ink); border-bottom: 2px solid var(--ink); padding-bottom: 14px; }
+  .md-content h1:first-child { margin-top: 0; }
+  .md-content h2 { font-family: 'Noto Serif SC', serif; font-size: 19px; font-weight: 700; margin: 32px 0 12px; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+  .md-content h2::before { content: ''; display: block; width: 4px; height: 18px; background: var(--gold); border-radius: 2px; flex-shrink: 0; }
+  .md-content h3 { font-size: 15px; font-weight: 500; margin: 22px 0 8px; color: var(--ink); }
+  .md-content h4 { font-size: 13px; font-weight: 500; margin: 16px 0 6px; color: var(--ink-light); }
+  .md-content p { margin-bottom: 12px; }
+  .md-content strong { font-weight: 500; color: var(--ink); }
+  .md-content ul, .md-content ol { margin: 10px 0 14px 20px; }
+  .md-content li { margin-bottom: 5px; }
+  .md-content blockquote { border-left: 3px solid var(--gold); padding: 10px 18px; margin: 14px 0; background: var(--gold-pale); border-radius: 0 6px 6px 0; color: var(--ink-light); }
+  .md-content table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+  .md-content th { background: var(--paper-warm); padding: 9px 13px; text-align: left; font-weight: 500; border: 1px solid var(--border); color: var(--ink); }
+  .md-content td { padding: 8px 13px; border: 1px solid var(--border); color: var(--ink-light); }
+  .md-content tr:nth-child(even) td { background: var(--paper-warm); }
+  .md-content hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+  .md-content code { background: var(--paper-warm); padding: 2px 5px; border-radius: 3px; font-size: 12px; }
+
+  /* Streaming cursor */
+  .cursor {
+    display: inline-block; width: 2px; height: 1em;
+    background: var(--gold); margin-left: 2px;
+    animation: blink 0.8s steps(1) infinite;
+    vertical-align: text-bottom;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--ink); color: var(--paper);
+    padding: 10px 18px; border-radius: 8px;
+    font-size: 13px;
+    transform: translateY(60px); opacity: 0;
+    transition: all 0.25s; z-index: 999;
+    border-left: 3px solid var(--gold);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--paper-deep); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ink-muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">报</div>
+    学生面试报告生成器
+  </div>
+  <div class="header-right">POWERED BY CLAUDE · 机构内部工具</div>
+</header>
+
+<div class="app">
+  <aside class="panel-left">
+    <div class="panel-title">输入方式</div>
+
+    <div class="input-tabs">
+      <button class="tab-btn active" onclick="switchTab('text')">文字记录</button>
+      <button class="tab-btn" onclick="switchTab('image')">图片/截图</button>
+      <button class="tab-btn" onclick="switchTab('both')">混合输入</button>
+    </div>
+
+    <!-- Text -->
+    <div class="input-section" id="section-text">
+      <textarea id="textInput" placeholder="粘贴面试笔记、学生信息表、对话记录…&#10;&#10;例如：&#10;学生姓名：张明&#10;年级：G9&#10;学校：上海某国际学校&#10;兴趣：编程、机器人、围棋…"></textarea>
+    </div>
+
+    <!-- Image -->
+    <div class="input-section hidden" id="section-image">
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept="image/*,.pdf" multiple onchange="handleFiles(this.files, 1)">
+        <div class="upload-icon">📎</div>
+        <div class="upload-text">点击或拖拽上传</div>
+        <div class="upload-sub">支持 JPG、PNG、PDF</div>
+      </div>
+      <div class="file-list" id="fileList1"></div>
+    </div>
+
+    <!-- Both -->
+    <div class="input-section hidden" id="section-both">
+      <textarea id="textInput2" placeholder="补充文字说明（可选）…"></textarea>
+      <div class="upload-zone" id="uploadZone2">
+        <input type="file" id="fileInput2" accept="image/*,.pdf" multiple onchange="handleFiles(this.files, 2)">
+        <div class="upload-icon">📎</div>
+        <div class="upload-text">点击或拖拽上传图片</div>
+        <div class="upload-sub">支持 JPG、PNG、PDF</div>
+      </div>
+      <div class="file-list" id="fileList2"></div>
+    </div>
+
+    <button class="generate-btn" id="generateBtn" onclick="generateReport()">
+      <span id="btnIcon">✦</span>
+      <span id="btnText">生成面试报告</span>
+      <div class="btn-gold-line"></div>
+    </button>
+  </aside>
+
+  <main class="panel-right">
+    <div class="report-toolbar">
+      <span class="report-toolbar-title" id="toolbarTitle">报告预览</span>
+      <div class="toolbar-actions">
+        <button class="toolbar-btn" id="copyBtn" onclick="copyReport()" disabled>复制全文</button>
+        <button class="toolbar-btn" id="printBtn" onclick="printReport()" disabled>打印 / PDF</button>
+      </div>
+    </div>
+
+    <div class="report-body" id="reportBody">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-seal">报</div>
+        <div class="empty-title">等待生成报告</div>
+        <div class="empty-sub">在左侧输入面试记录或上传图片，点击「生成面试报告」</div>
+      </div>
+
+      <div class="loading-state" id="loadingState">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">正在分析面试记录…</div>
+        <div class="loading-sub">Claude 正在认真阅读材料，请稍候</div>
+      </div>
+
+      <div class="error-banner" id="errorBanner"></div>
+
+      <div class="report-content" id="reportContent">
+        <div class="md-content" id="mdOutput"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let uploadedFiles = { 1: [], 2: [] };
+let currentTab = 'text';
+let isGenerating = false;
+let rawMarkdown = '';
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['text','image','both'][i] === tab);
+  });
+  ['text','image','both'].forEach(t => {
+    document.getElementById('section-' + t).classList.toggle('hidden', t !== tab);
+  });
+}
+
+function handleFiles(files, set) {
+  uploadedFiles[set] = Array.from(files);
+  renderFileList(set);
+}
+
+function renderFileList(set) {
+  const list = document.getElementById('fileList' + set);
+  list.innerHTML = '';
+  uploadedFiles[set].forEach((f, i) => {
+    const item = document.createElement('div');
+    item.className = 'file-item';
+    item.innerHTML = `<span class="file-item-name">📄 ${f.name}</span><button class="file-remove" onclick="removeFile(${i},${set})">✕</button>`;
+    list.appendChild(item);
+  });
+}
+
+function removeFile(idx, set) {
+  uploadedFiles[set].splice(idx, 1);
+  renderFileList(set);
+}
+
+['uploadZone','uploadZone2'].forEach((id, idx) => {
+  const zone = document.getElementById(id);
+  if (!zone) return;
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files, idx + 1);
+  });
+});
+
+async function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = () => rej(new Error('文件读取失败'));
+    r.readAsDataURL(file);
+  });
+}
+
+function getMediaType(file) {
+  if (file.type) return file.type;
+  const ext = file.name.split('.').pop().toLowerCase();
+  return { jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', gif:'image/gif', webp:'image/webp', pdf:'application/pdf' }[ext] || 'image/jpeg';
+}
+
+async function generateReport() {
+  if (isGenerating) return;
+
+  const textVal = currentTab === 'text'
+    ? document.getElementById('textInput').value.trim()
+    : currentTab === 'both' ? document.getElementById('textInput2').value.trim() : '';
+  const files = currentTab === 'image' ? uploadedFiles[1] : currentTab === 'both' ? uploadedFiles[2] : [];
+
+  if (!textVal && files.length === 0) { showError('请输入面试记录或上传文件'); return; }
+
+  isGenerating = true;
+  setLoading(true);
+  hideError();
+  rawMarkdown = '';
+
+  try {
+    // Convert files
+    const images = [];
+    for (const file of files) {
+      const data = await fileToBase64(file);
+      images.push({ data, mediaType: getMediaType(file) });
+    }
+
+    const response = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: textVal, images })
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error || `请求失败 (${response.status})`);
+    }
+
+    setLoading(false);
+    showReport();
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    document.getElementById('mdOutput').innerHTML = '<span class="cursor"></span>';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6).trim();
+        if (data === '[DONE]') continue;
+        try {
+          const json = JSON.parse(data);
+          if (json.type === 'content_block_delta' && json.delta?.type === 'text_delta') {
+            rawMarkdown += json.delta.text;
+            document.getElementById('mdOutput').innerHTML = renderMarkdown(rawMarkdown) + '<span class="cursor"></span>';
+            const body = document.getElementById('reportBody');
+            body.scrollTop = body.scrollHeight;
+          }
+        } catch(e) {}
+      }
+    }
+
+    document.getElementById('mdOutput').innerHTML = renderMarkdown(rawMarkdown);
+    document.getElementById('copyBtn').disabled = false;
+    document.getElementById('printBtn').disabled = false;
+    document.getElementById('toolbarTitle').textContent = '报告已生成 ✦';
+    showToast('报告生成完成');
+
+  } catch (err) {
+    setLoading(false);
+    showEmptyState();
+    showError('生成失败：' + err.message);
+  } finally {
+    isGenerating = false;
+    setBtn(false);
+  }
+}
+
+function renderMarkdown(md) {
+  return md
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^# (.+)$/gm,'<h1>$1</h1>')
+    .replace(/^## (.+)$/gm,'<h2>$1</h2>')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/^#### (.+)$/gm,'<h4>$1</h4>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/^(\|.+\|)\n(\|[-| :]+\|)\n((?:\|.+\|\n?)*)/gm, (m, hdr, sep, rows) => {
+      const ths = hdr.split('|').filter(c=>c.trim()).map(c=>`<th>${c.trim()}</th>`).join('');
+      const trs = rows.trim().split('\n').map(r=>`<tr>${r.split('|').filter(c=>c.trim()).map(c=>`<td>${c.trim()}</td>`).join('')}</tr>`).join('');
+      return `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+    })
+    .replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>')
+    .replace(/^---+$/gm,'<hr>')
+    .replace(/^[-*] (.+)$/gm,'<li>$1</li>')
+    .replace(/^\d+\. (.+)$/gm,'<li>$1</li>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/(<li>.*<\/li>\n?)+/g,m=>`<ul>${m}</ul>`)
+    .split('\n\n').map(b=>{
+      if(/^<(h[1-4]|ul|ol|blockquote|table|hr)/.test(b.trim())) return b;
+      if(!b.trim()) return '';
+      return `<p>${b.replace(/\n/g,'<br>')}</p>`;
+    }).join('\n');
+}
+
+function setLoading(on) {
+  document.getElementById('emptyState').style.display = on ? 'none' : '';
+  document.getElementById('loadingState').classList.toggle('visible', on);
+  document.getElementById('reportContent').classList.remove('visible');
+  if (on) setBtn(true);
+}
+function setBtn(on) {
+  document.getElementById('generateBtn').disabled = on;
+  document.getElementById('btnIcon').textContent = on ? '⏳' : '✦';
+  document.getElementById('btnText').textContent = on ? '生成中…' : '生成面试报告';
+}
+function showReport() {
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('loadingState').classList.remove('visible');
+  document.getElementById('reportContent').classList.add('visible');
+}
+function showEmptyState() {
+  document.getElementById('emptyState').style.display = '';
+  document.getElementById('loadingState').classList.remove('visible');
+  document.getElementById('reportContent').classList.remove('visible');
+}
+function showError(msg) {
+  const el = document.getElementById('errorBanner');
+  el.textContent = '⚠ ' + msg; el.classList.add('visible');
+}
+function hideError() { document.getElementById('errorBanner').classList.remove('visible'); }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+function copyReport() {
+  navigator.clipboard.writeText(rawMarkdown).then(()=>showToast('已复制到剪贴板'));
+}
+function printReport() {
+  const w = window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>学生面试报告</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>body{font-family:'Noto Sans SC',sans-serif;font-size:14px;line-height:1.85;color:#1a1714;max-width:800px;margin:40px auto;padding:0 40px;font-weight:300}
+  h1{font-family:'Noto Serif SC',serif;font-size:24px;font-weight:700;border-bottom:2px solid #1a1714;padding-bottom:12px;margin-top:32px}
+  h2{font-family:'Noto Serif SC',serif;font-size:18px;font-weight:700;margin-top:28px;border-left:4px solid #b8963c;padding-left:12px}
+  h3{font-size:15px;font-weight:500;margin-top:20px}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
+  th,td{padding:8px 12px;border:1px solid #e8e0d0;text-align:left}
+  th{background:#f2ede5;font-weight:500}tr:nth-child(even) td{background:#faf8f4}
+  ul,ol{padding-left:20px}li{margin-bottom:4px}
+  blockquote{border-left:3px solid #b8963c;padding:10px 16px;background:#f5edd8;margin:12px 0}
+  @media print{body{margin:0}}</style></head><body>
+  ${document.getElementById('mdOutput').innerHTML}</body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(), 600);
+}
+</script>
+</body>
+</html>
